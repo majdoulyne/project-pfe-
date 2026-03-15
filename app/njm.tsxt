@@ -1,0 +1,354 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+type Rules = {
+  children: "yes" | "no";
+  pets: "yes" | "no";
+  pmr: "yes" | "no";
+};
+
+const Icon = {
+  check: "✓",
+  chevLeft: "←",
+  chevRight: "→",
+  plus: "+",
+};
+
+const btnPriStyle = {
+  background: "linear-gradient(135deg,#2563eb,#1d4ed8)",
+  color: "#fff",
+  border: "none",
+  borderRadius: 10,
+  padding: "12px 24px",
+  fontFamily: "'Syne',sans-serif",
+  fontWeight: 700,
+  fontSize: 13,
+  cursor: "pointer",
+  display: "flex",
+  alignItems: "center",
+  gap: 6,
+};
+
+const btnSecStyle = {
+  background: "transparent",
+  color: "#2563eb",
+  border: "1.5px solid #dbeafe",
+  borderRadius: 10,
+  padding: "12px 24px",
+  fontFamily: "'Syne',sans-serif",
+  fontWeight: 700,
+  fontSize: 13,
+  cursor: "pointer",
+};
+
+const wizTitle = {
+  fontFamily: "'Syne',sans-serif",
+  fontWeight: 800,
+  fontSize: 20,
+  color: "#1e3a8a",
+  marginBottom: 24,
+};
+
+const inputStyle = {
+  width: "100%",
+  padding: "11px 14px",
+  background: "#f8faff",
+  border: "1.5px solid #dbeafe",
+  borderRadius: 10,
+  fontSize: 14,
+  color: "#334155",
+  outline: "none",
+  fontFamily: "'DM Sans',sans-serif",
+};
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <label style={{
+        display: "block",
+        fontSize: 12,
+        fontWeight: 600,
+        color: "#64748b",
+        letterSpacing: "0.05em",
+        textTransform: "uppercase",
+        marginBottom: 8
+      }}>
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+const amenities = {
+  "Services": ["Réception ouverte 24h/24", "Service de chambre", "Conciergerie", "Service de blanchisserie"],
+  "Restauration": ["Restaurant", "Bar", "Room service", "Petit-déjeuner inclus"],
+  "Loisirs": ["Piscine", "Spa", "Salle de sport", "Terrasse"],
+  "Technologie": ["Wi-Fi gratuit", "Télévision", "Climatisation", "Coffre-fort"],
+};
+
+export default function Page() {
+  const router = useRouter();
+  const [step, setStep] = useState(0);
+  const [hotelInfo, setHotelInfo] = useState({ name:"", stars:1, capacity:"", environment:"" });
+  const [location, setLocation] = useState({ country:"", address:"", city:"", postal:"" });
+  const [rules, setRules] = useState<Rules>({ children:"yes", pets:"no", pmr:"yes" });
+  const [selectedAmenities, setSelectedAmenities] = useState(["Réception ouverte 24h/24"]);
+  const [languages, setLanguages] = useState(["Arabe","Français"]);
+  const [langInput, setLangInput] = useState("");
+  const [images, setImages] = useState(Array(6).fill(null));
+  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+
+  // Summary page (step 7)
+  if (step === 7) {
+    return (
+      <div style={{maxWidth:680,margin:"0 auto"}}>
+        <h1 style={{fontFamily:"'Syne',sans-serif",fontSize:32,fontWeight:800,color:"#1e3a8a",marginBottom:32}}>Add Your Hotel</h1>
+        {[
+          {num:"01", title:"Informations sur l'hotel", desc:"Toutes les informations necessaires sont ajoutees.", done:true},
+          {num:"02", title:"Chambres", desc:"Ajouter les informations necessaires des chambres de votre hotel", done:false},
+        ].map(s=>(
+          <div key={s.num} style={{background:"#fff",borderRadius:16,border:"1.5px solid #dbeafe",padding:"24px 28px",marginBottom:14,display:"flex",alignItems:"center",gap:20}}>
+            <div style={{
+              width:44,height:44,borderRadius:"50%",flexShrink:0,
+              background:s.done?"linear-gradient(135deg,#16a34a,#15803d)":"transparent",
+              border:s.done?"none":"2px solid #3b82f6",
+              display:"flex",alignItems:"center",justifyContent:"center",
+            }}>
+              {s.done ? Icon.check : <span style={{color:"#2563eb",fontWeight:800,fontSize:18}}>+</span>}
+            </div>
+            <div style={{flex:1}}>
+              <div style={{fontSize:11,color:"#94a3b8",fontWeight:600,letterSpacing:"0.06em",marginBottom:4}}>Etape {s.num}</div>
+              <div style={{fontFamily:"'Syne',sans-serif",fontWeight:700,fontSize:18,color:"#1e3a8a",marginBottom:4}}>{s.title}</div>
+              <div style={{fontSize:13,color:"#64748b",lineHeight:1.5}}>{s.desc}</div>
+            </div>
+            <button style={{
+              background:s.done?"transparent":"linear-gradient(135deg,#2563eb,#1d4ed8)",
+              color:s.done?"#2563eb":"#fff",
+              border:s.done?"none":"none",
+              borderRadius:10,padding:"8px 20px",
+              fontFamily:"'Syne',sans-serif",fontWeight:700,fontSize:13,
+              cursor:"pointer",
+              textDecoration:s.done?"underline":"none",
+            }} onClick={()=>s.done?setStep(0):null}>
+              {s.done?"Modifier":"Ajouter"}
+            </button>
+          </div>
+        ))}
+        <div style={{display:"flex",gap:12,marginTop:28}}>
+          <button onClick={() => router.push('/dashboard')} style={btnSecStyle}>← Back to Hotels</button>
+        </div>
+      </div>
+    );
+  }
+
+  const steps = ["Informations","Localisation","Règles","Équipements","Langues","Photos","Résumé"];
+
+  return (
+    <div>
+      <div style={{display:"flex",alignItems:"center",gap:16,marginBottom:32}}>
+        <button onClick={() => router.back()} style={{background:"none",border:"none",cursor:"pointer",color:"#2563eb",display:"flex",alignItems:"center",gap:6,fontSize:13,fontWeight:600}}>
+          {Icon.chevLeft} Retour
+        </button>
+        <h1 style={{fontFamily:"'Syne',sans-serif",fontSize:28,fontWeight:800,color:"#1e3a8a",margin:0}}>Ajouter votre Hotel</h1>
+      </div>
+
+      {/* Progress */}
+      <div style={{display:"flex",gap:0,marginBottom:36,background:"#fff",borderRadius:14,border:"1.5px solid #dbeafe",overflow:"hidden"}}>
+        {steps.map((s,i)=>(
+          <div key={s} style={{
+            flex:1,padding:"12px 6px",textAlign:"center",
+            background:i===step?"linear-gradient(135deg,#2563eb,#1d4ed8)":completedSteps.includes(i)?"#eff6ff":"transparent",
+            borderRight:i<steps.length-1?"1px solid #dbeafe":"none",
+            cursor:"pointer",transition:"all 0.2s",
+          }} onClick={()=>completedSteps.includes(i)&&setStep(i)}>
+            <div style={{fontSize:11,fontWeight:700,color:i===step?"rgba(255,255,255,0.7)":completedSteps.includes(i)?"#2563eb":"#94a3b8",letterSpacing:"0.04em"}}>{i+1}</div>
+            <div style={{fontSize:12,fontWeight:600,color:i===step?"#fff":completedSteps.includes(i)?"#1e3a8a":"#94a3b8",marginTop:2}}>{s}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Step Content */}
+      <div style={{background:"#fff",borderRadius:18,border:"1.5px solid #dbeafe",padding:"36px 40px",maxWidth:680,margin:"0 auto"}}>
+
+        {/* STEP 0: Hotel Info */}
+        {step===0&&(
+          <div>
+            <h2 style={wizTitle}>Informations sur votre Hotel</h2>
+            <Field label="Nom de l'hotel">
+              <input value={hotelInfo.name} onChange={e=>setHotelInfo({...hotelInfo,name:e.target.value})} placeholder="Ex: Grand Hôtel Tunis" style={inputStyle}/>
+            </Field>
+            <Field label="Combien d'étoiles possède cet hotel">
+              {[1,2,3,4,5].map(n=>(
+                <label key={n} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10,cursor:"pointer"}}>
+                  <input type="radio" checked={hotelInfo.stars===n} onChange={()=>setHotelInfo({...hotelInfo,stars:n})} style={{accentColor:"#2563eb",width:16,height:16}}/>
+                  <span style={{fontSize:18}}>{"⭐".repeat(n)}</span>
+                </label>
+              ))}
+            </Field>
+            <Field label="Capacité de l'hotel">
+              <input value={hotelInfo.capacity} onChange={e=>setHotelInfo({...hotelInfo,capacity:e.target.value})} placeholder="Ex: 120 chambres" style={inputStyle}/>
+            </Field>
+            <Field label="Environnement">
+              <select value={hotelInfo.environment} onChange={e=>setHotelInfo({...hotelInfo,environment:e.target.value})} style={{...inputStyle,cursor:"pointer"}}>
+                <option value="">Choisir le type de votre environnement</option>
+                <option>Urbain</option><option>Balnéaire</option><option>Montagne</option><option>Désert</option><option>Rural</option>
+              </select>
+            </Field>
+          </div>
+        )}
+
+        {/* STEP 1: Location */}
+        {step===1&&(
+          <div>
+            <h2 style={wizTitle}>Localisation de votre Hotel</h2>
+            <Field label="Pays / Région">
+              <input value={location.country} onChange={e=>setLocation({...location,country:e.target.value})} placeholder="Ex: Tunisie" style={inputStyle}/>
+            </Field>
+            <Field label="Adresse exacte">
+              <input value={location.address} onChange={e=>setLocation({...location,address:e.target.value})} placeholder="Ex: 15 Avenue Habib Bourguiba" style={inputStyle}/>
+            </Field>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+              <Field label="Ville">
+                <input value={location.city} onChange={e=>setLocation({...location,city:e.target.value})} placeholder="Ex: Tunis" style={inputStyle}/>
+              </Field>
+              <Field label="Code Postal">
+                <input value={location.postal} onChange={e=>setLocation({...location,postal:e.target.value})} placeholder="Ex: 1000" style={inputStyle}/>
+              </Field>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2: Rules */}
+        {step===2&&(
+          <div>
+            <h2 style={wizTitle}>Règles et Restrictions</h2>
+            {[
+              {key:"children" as keyof Rules,label:"Acceptez-vous les enfants ?"},
+              {key:"pets" as keyof Rules,label:"Acceptez-vous les animaux domestiques ?"},
+              {key:"pmr" as keyof Rules,label:"Acceptez-vous les Personnes à Mobilité Réduite ?"},
+            ].map(q=>(
+              <Field key={q.key} label={q.label}>
+                {["yes","no"].map(v=>(
+                  <label key={v} style={{display:"flex",alignItems:"center",gap:10,marginBottom:8,cursor:"pointer"}}>
+                    <input type="radio" checked={rules[q.key]===v} onChange={()=>setRules({...rules,[q.key]:v})} style={{accentColor:"#2563eb",width:16,height:16}}/>
+                    <span style={{fontSize:14,color:"#334155",fontWeight:500}}>{v==="yes"?"Oui":"Non"}</span>
+                  </label>
+                ))}
+              </Field>
+            ))}
+          </div>
+        )}
+
+        {/* STEP 3: Amenities */}
+        {step===3&&(
+          <div>
+            <h2 style={wizTitle}>Quels Équipements Possède cet hotel ?</h2>
+            {Object.entries(amenities).map(([cat, items])=>(
+              <div key={cat} style={{marginBottom:20}}>
+                <div style={{fontFamily:"'Syne',sans-serif",fontWeight:700,fontSize:14,color:"#2563eb",marginBottom:10}}>{cat}</div>
+                {items.map(item=>(
+                  <label key={item} style={{display:"flex",alignItems:"center",gap:10,marginBottom:8,cursor:"pointer"}}>
+                    <input type="checkbox" checked={selectedAmenities.includes(item)}
+                      onChange={()=>setSelectedAmenities(prev=>prev.includes(item)?prev.filter(a=>a!==item):[...prev,item])}
+                      style={{accentColor:"#2563eb",width:15,height:15}}/>
+                    <span style={{fontSize:13,color:"#334155"}}>{item}</span>
+                  </label>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* STEP 4: Languages */}
+        {step===4&&(
+          <div>
+            <h2 style={wizTitle}>Language(s) Parlée(s) par le Personnel</h2>
+            {["Arabe","Français","Anglais","Russe"].map(l=>(
+              <label key={l} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10,cursor:"pointer"}}>
+                <input type="checkbox" checked={languages.includes(l)}
+                  onChange={()=>setLanguages(prev=>prev.includes(l)?prev.filter(x=>x!==l):[...prev,l])}
+                  style={{accentColor:"#2563eb",width:15,height:15}}/>
+                <span style={{fontSize:14,color:"#334155",fontWeight:500}}>{l}</span>
+              </label>
+            ))}
+            <div style={{marginTop:20}}>
+              <div style={{fontFamily:"'Syne',sans-serif",fontWeight:600,fontSize:13,color:"#2563eb",marginBottom:10}}>Ajoutez plus de langues</div>
+              <div style={{display:"flex",gap:10}}>
+                <input value={langInput} onChange={e=>setLangInput(e.target.value)}
+                  placeholder="Entrer une language" style={{...inputStyle,flex:1}}/>
+                <button onClick={()=>{if(langInput.trim()){setLanguages(p=>[...p,langInput.trim()]);setLangInput("");}}} style={{
+                  background:"linear-gradient(135deg,#2563eb,#1d4ed8)",color:"#fff",
+                  border:"none",borderRadius:10,padding:"0 18px",
+                  fontFamily:"'Syne',sans-serif",fontWeight:700,fontSize:13,cursor:"pointer",
+                  display:"flex",alignItems:"center",gap:6,
+                }}>{Icon.plus} Ajouter</button>
+              </div>
+              {languages.filter(l=>!["Arabe","Français","Anglais","Russe"].includes(l)).map(l=>(
+                <label key={l} style={{display:"flex",alignItems:"center",gap:10,marginTop:8,cursor:"pointer"}}>
+                  <input type="checkbox" checked onChange={()=>setLanguages(prev=>prev.filter(x=>x!==l))} style={{accentColor:"#2563eb",width:15,height:15}}/>
+                  <span style={{fontSize:14,color:"#334155"}}>{l}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 5: Photos */}
+        {step===5&&(
+          <div>
+            <h2 style={wizTitle}>Ajouter les images de l'hotel <span style={{fontSize:15,color:"#94a3b8"}}>(minimum 6)</span></h2>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:14,marginBottom:20}}>
+              {images.map((img,i)=>(
+                <label key={i} style={{
+                  aspectRatio:"4/3",border:"2px dashed #bfdbfe",borderRadius:14,
+                  display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
+                  cursor:"pointer",background:img?"#eff6ff":"#f8faff",transition:"all 0.2s",
+                  overflow:"hidden",position:"relative",
+                }}
+                  onMouseEnter={e=>e.currentTarget.style.borderColor="#2563eb"}
+                  onMouseLeave={e=>e.currentTarget.style.borderColor="#bfdbfe"}
+                >
+                  <input type="file" accept="image/*" style={{display:"none"}} onChange={e=>{
+                    const f=e.target.files?.[0];
+                    if(f){const u=URL.createObjectURL(f);setImages(prev=>{const n=[...prev];n[i]=u;return n;});}
+                  }}/>
+                  {img
+                    ? <img src={img} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                    : <>
+                        <span style={{fontSize:28,color:"#94a3b8",marginBottom:6}}>+</span>
+                        <span style={{fontSize:12,color:"#94a3b8",fontWeight:500}}>Ajouter une image</span>
+                      </>
+                  }
+                </label>
+              ))}
+            </div>
+            <div style={{textAlign:"center"}}>
+              <button onClick={()=>setImages(p=>[...p,null])} style={{
+                background:"linear-gradient(135deg,#2563eb,#1d4ed8)",color:"#fff",
+                border:"none",borderRadius:10,padding:"10px 24px",
+                fontFamily:"'Syne',sans-serif",fontWeight:700,fontSize:13,cursor:"pointer",
+                display:"inline-flex",alignItems:"center",gap:6,
+              }}>{Icon.plus} Plus</button>
+            </div>
+          </div>
+        )}
+
+        {/* Navigation buttons */}
+        <div style={{display:"flex",gap:12,marginTop:36,justifyContent:"space-between"}}>
+          <button onClick={()=>step>0?setStep(s=>s-1):router.push('/dashboard')} style={btnSecStyle}>
+            {Icon.chevLeft} {step===0?"Retour":"Précédent"}
+          </button>
+          <button onClick={()=>{
+            setCompletedSteps(p=>[...new Set([...p,step])]);
+            setStep(s=>s+1);
+          }} style={btnPriStyle}>
+            Continuer {Icon.chevRight}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
